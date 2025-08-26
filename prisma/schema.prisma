@@ -1,0 +1,64 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               Int              @id @default(autoincrement())
+  name             String
+  email            String           @unique
+  role             String           @default("EMPLOYEE") // string-based role for SQLite
+  profile          EmployeeProfile?
+  // Two opposite sides for Feedback relations:
+  feedbackAuthored Feedback[]       @relation("FeedbackAuthor")
+  feedbackReceived Feedback[]       @relation("FeedbackTarget")
+  absences         AbsenceRequest[]
+  createdAt        DateTime         @default(now())
+}
+
+model EmployeeProfile {
+  id         Int  @id @default(autoincrement())
+  employee   User @relation(fields: [employeeId], references: [id])
+  employeeId Int  @unique
+
+  title      String
+  department String
+  skills     String
+  bio        String
+
+  // sensitive
+  dob     DateTime?
+  phone   String?
+  address String?
+  salary  Int?
+}
+
+model Feedback {
+  id         Int  @id @default(autoincrement())
+  // Target employee who receives feedback
+  employee   User @relation("FeedbackTarget", fields: [employeeId], references: [id])
+  employeeId Int
+  // Author who wrote the feedback
+  author     User @relation("FeedbackAuthor", fields: [authorId], references: [id])
+  authorId   Int
+
+  content   String
+  polished  String?
+  createdAt DateTime @default(now())
+}
+
+model AbsenceRequest {
+  id         Int      @id @default(autoincrement())
+  employee   User     @relation(fields: [employeeId], references: [id])
+  employeeId Int
+  startDate  DateTime
+  endDate    DateTime
+  kind       String
+  reason     String?
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+}
